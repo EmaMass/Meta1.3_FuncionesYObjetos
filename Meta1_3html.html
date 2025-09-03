@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Meta 1.3</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+  <div class="container py-5">
+    <h1 class="text-center mb-4">Simulacion RoundRobin</h1>
+
+    <div class="card mb-4 shadow-sm">
+      <div class="card-body">
+        <label for="numProcesos" class="form-label">Numero de procesos:</label>
+        <input type="number" id="numProcesos" class="form-control w-25 d-inline-block" min="1" value="3">
+        <button class="btn btn-primary ms-2" onclick="iniciarSimulacion()">Iniciar</button>
+      </div>
+    </div>
+
+    <div id="procesosContainer" class="row g-4"></div>
+  </div>
+  
+  <script>
+  //El Script se escribio dentro del HTML para no nombrar un segundo archivo JS de Meta1_3 (que contiene solo la funcionalidad para
+  //imprimir y leer de consola de comandos de terminal.)
+  //Genera los "Procesos" que tendremos y los elige de una lista de "comandos validos" (solo utilizando las lineas vista en el ejemplo).
+  function generarLinea(procesoId, variable, x, y) {
+    const lineasBase = [
+        `${variable} = ${x} + ${y};`,
+        `console.log("${x}+${y}");`,
+        `console.log(${variable});`
+    ];
+    const randomIndex = Math.floor(Math.random() * lineasBase.length);
+    return lineasBase[randomIndex];
+  }
+
+  //Inicializacion de los proceso tomando en cuenta el N ingresado. 
+  function inicializarProcesos(numProcesos) {
+    const procesos = [];
+
+    for (let i = 1; i <= numProcesos; i++) {
+        const variable = String.fromCharCode(96 + i); //Inicia desde a
+        const x = (i * 2) - 1;
+        const y = (i * 2);
+
+        
+        const numLineas = Math.floor(Math.random() * 2) + 2;
+        const lineas = [];
+
+        for (let j = 0; j < numLineas; j++) {
+        lineas.push(generarLinea(i, variable, x, y));
+        }
+
+        procesos.push({
+        id: i,
+        lineas,
+        actual: 0, //Indice
+        terminado: false
+        });
+    }
+
+    return procesos;
+  }
+
+  // En vez de consola, desplegar los proceso en Cards.
+  function desplegarCarta(procesos) {
+    const contenedor = document.getElementById("procesosContainer");
+    contenedor.innerHTML = "";
+
+    procesos.forEach(proceso => {
+      const card = document.createElement("div");
+      card.className = "col-md-4";
+
+      card.innerHTML = `
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <h5 class="card-title">Proceso ${proceso.id}</h5>
+            <ul id="proceso-${proceso.id}" class="list-unstyled mb-0"></ul>
+          </div>
+        </div>
+      `;
+
+      contenedor.appendChild(card);
+    });
+  }
+
+  //Simulacion tomando en cuenta los Cards.
+  function simular(procesos) {
+    let procesosActivos = procesos.length;
+
+    const intervalo = setInterval(() => {
+      let huboEjecucion = false;
+
+      for (let proceso of procesos) {
+        if (!proceso.terminado) {
+          const salida = document.getElementById(`proceso-${proceso.id}`);
+          if (proceso.actual < proceso.lineas.length) {
+            const li = document.createElement("li");
+            li.innerHTML = `Linea de codigo: <code>${proceso.lineas[proceso.actual]}</code>`;
+            salida.appendChild(li);
+            proceso.actual++;
+            huboEjecucion = true;
+          } else {
+            const li = document.createElement("li");
+            li.innerHTML = `<span class="text-success fw-bold">Terminado</span>`;
+            salida.appendChild(li);
+            proceso.terminado = true;
+            procesosActivos--;
+          }
+        }
+      }
+
+      if (!huboEjecucion || procesosActivos === 0) {
+        clearInterval(intervalo);
+      }
+    }, 1000); 
+  }
+
+  //Inicio del "programa"
+  function iniciarSimulacion() {
+    console.log("Inicio de programa");
+
+    const numProcesos = parseInt(document.getElementById("numProcesos").value);
+    if (isNaN(numProcesos) || numProcesos <= 0) {
+      alert("Error, ingrese un numero valido.");
+      return;
+    }
+
+    const procesos = inicializarProcesos(numProcesos);
+    desplegarCarta(procesos);
+    simular(procesos);
+  }
+  </script>
+</body>
+</html>
